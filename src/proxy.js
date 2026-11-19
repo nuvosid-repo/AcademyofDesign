@@ -13,25 +13,26 @@ export async function proxy(request) {
 
   const isAdmin = pathname.startsWith("/admin");
   const isStudent = pathname.startsWith("/student");
-  if (!isAdmin && !isStudent) return NextResponse.next();
+  const isPartner = pathname.startsWith("/partner");
+  if (!isAdmin && !isStudent && !isPartner) return NextResponse.next();
 
   // Login pages must stay public.
-  if (pathname.startsWith("/admin/login") || pathname.startsWith("/student/login")) {
+  if (pathname.startsWith("/admin/login") || pathname.startsWith("/student/login") || pathname.startsWith("/partner/login")) {
     return NextResponse.next();
   }
 
-  const loginUrl = new URL(isAdmin ? "/admin/login" : "/student/login", request.url);
-  // Admin and student sessions use separate cookies so both can coexist.
-  const cookieName = isAdmin ? "nuvosid_token_admin" : "nuvosid_token_student";
+  const area = isAdmin ? "admin" : isPartner ? "partner" : "student";
+  const loginUrl = new URL(`/${area}/login`, request.url);
+  // Admin, student and partner sessions use separate cookies so all can coexist.
+  const cookieName = isAdmin ? "nuvosid_token_admin" : isPartner ? "nuvosid_token_partner" : "nuvosid_token_student";
   const token = request.cookies.get(cookieName)?.value;
   if (!token) return NextResponse.redirect(loginUrl);
 
   try {
     const { payload } = await jose.jwtVerify(token, secret);
-    // Strict separation: admin area = admin role only, student area = student
-    // role only. A token for the wrong area is sent to that area's login.
-    if (isAdmin && payload.role !== "admin") return NextResponse.redirect(loginUrl);
-    if (isStudent && payload.role !== "student") return NextResponse.redirect(loginUrl);
+    // Strict separation: each area accepts only its own role. A token for the
+    // wrong area is sent to that area's login.
+    if (payload.role !== area) return NextResponse.redirect(loginUrl);
     return NextResponse.next();
   } catch {
     return NextResponse.redirect(loginUrl);
@@ -39,5 +40,5 @@ export async function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/student/:path*"],
+  matcher: ["/admin/:path*", "/student/:path*", "/partner/:path*"],
 };

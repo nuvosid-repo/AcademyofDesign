@@ -4,6 +4,7 @@ import { bcrypt, signToken } from "@/lib/auth";
 import User from "@/models/User";
 import Student from "@/models/Student";
 import AdminUser from "@/models/AdminUser";
+import HiringPartner from "@/models/HiringPartner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,22 @@ export async function POST(request) {
     // collection and store a role NAME (not the "admin" enum). When a login
     // matches one, we treat it as an admin explicitly.
     let isPanelAdmin = false;
-    if (useMock) {
+    // Hiring partners (companies created by an admin) live in their own
+    // collection and always carry the "partner" role.
+    let isPartner = false;
+    if (requiredRole === "partner") {
+      if (useMock) {
+        return NextResponse.json(
+          { error: "Partner login requires a database (not available in Mock Mode)" },
+          { status: 401 }
+        );
+      }
+      user = await HiringPartner.findOne({ email: cleanEmail });
+      if (!user) {
+        return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      }
+      isPartner = true;
+    } else if (useMock) {
       const users = mockUsers();
       // Seed demo accounts so both portals work immediately in Mock Mode.
       const demoEmail = "demo@nuvosid.design";
@@ -94,10 +110,10 @@ export async function POST(request) {
 
     // Panel users (Masters > User) are admins for login purposes; their stored
     // `role` is a role NAME, so we grant the "admin" role explicitly here.
-    const effectiveRole = isPanelAdmin ? "admin" : (user.role || "student");
+    const effectiveRole = isPartner ? "partner" : isPanelAdmin ? "admin" : (user.role || "student");
 
-    // A deactivated panel user cannot sign in.
-    if (isPanelAdmin && user.status && user.status !== "Active") {
+    // A deactivated panel user or hiring partner cannot sign in.
+    if ((isPanelAdmin || isPartner) && user.status && user.status !== "Active") {
       return NextResponse.json(
         { error: "This account is inactive. Please contact an administrator." },
         { status: 403 }
@@ -128,10 +144,12 @@ export async function POST(request) {
       try { await user.updateOne({ $set: { sessionId: sid } }, { strict: false }); } catch { /* best effort */ }
     }
 
+    // Hiring partners have no `name` — their display name is the company name.
+    const displayName = user.name || user.companyName || "User";
     const token = await signToken({
       _id: user._id,
       id: (user._id && user._id.toString()) || user.id,
-      name: user.name,
+      name: displayName,
       role: effectiveRole,
       sid,
     });
@@ -139,7 +157,7 @@ export async function POST(request) {
       message: "Login successful",
       success: true,
       token,
-      user: { name: user.name || "Demo User", role: effectiveRole },
+      user: { name: displayName, role: effectiveRole },
     });
   } catch (error) {
     console.error("Login error:", error);

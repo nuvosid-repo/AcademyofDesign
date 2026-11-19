@@ -4,6 +4,7 @@ import { resolveUseMock, mockStudents, mockUsers, mockAdminUsers } from "@/lib/d
 import Student from "@/models/Student";
 import User from "@/models/User";
 import AdminUser from "@/models/AdminUser";
+import HiringPartner from "@/models/HiringPartner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +30,14 @@ export async function GET(request) {
         for (const st of stores) {
           const found = st.find((x) => (((x._id && x._id.toString()) || x.id) || "") === payload.id);
           if (found) { dbUser = found; break; }
+        }
+      } else if (payload.role === "partner") {
+        dbUser = await HiringPartner.findById(payload.id).select("companyName contactName sessionId status").lean().catch(() => null);
+        // Partner tokens carry the company name; keep it current from the DB.
+        if (dbUser?.companyName) name = dbUser.companyName;
+        // A partner deactivated after signing in is logged out.
+        if (dbUser && dbUser.status && dbUser.status !== "Active") {
+          return NextResponse.json({ authenticated: false, reason: "account_inactive" }, { status: 401 });
         }
       } else if (payload.role === "admin") {
         dbUser = (await User.findById(payload.id).select("name sessionId").lean().catch(() => null))

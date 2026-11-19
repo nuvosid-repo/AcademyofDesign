@@ -8,6 +8,7 @@ import {
   Play, Pause, SkipForward, SkipBack, Zap, Box, ExternalLink, Mic, Send, Trash2, Radio, Volume2, Bot, PhoneOff,
 } from "lucide-react";
 import StudentShell from "@/components/portal/StudentShell";
+import ScreenGuard from "@/components/portal/ScreenGuard";
 import { apiFetch } from "@/lib/api";
 
 // Only Excel/CSV spreadsheets are downloadable; other materials are view-only.
@@ -676,6 +677,7 @@ export default function CourseLearningPage() {
 
   return (
     <StudentShell subtitle="Course">
+      <ScreenGuard note="Course content — recording & screenshots are disabled" />
       <Link href="/student/my-courses" className="inline-flex items-center gap-1.5 pf-muted hover:text-[#db254f] text-sm mb-4"><ArrowLeft size={15} /> Back to My Courses</Link>
 
       {/* ── Course heading (above the video) ── */}

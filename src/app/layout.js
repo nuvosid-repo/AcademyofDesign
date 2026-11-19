@@ -1,4 +1,4 @@
-import { Inter, Bebas_Neue } from "next/font/google";
+import { Inter, Bebas_Neue, Outfit } from "next/font/google";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 
@@ -7,6 +7,12 @@ const bebas = Bebas_Neue({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-bebas",
+});
+// Heading font for the admin (and partner) portal — applied to headings only.
+const outfit = Outfit({
+  weight: ["500", "600", "700", "800"],
+  subsets: ["latin"],
+  variable: "--font-outfit",
 });
 
 export const metadata = {
@@ -26,7 +32,7 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className={`${inter.className} ${bebas.variable} min-h-screen flex flex-col antialiased`} suppressHydrationWarning>
+      <body className={`${inter.className} ${bebas.variable} ${outfit.variable} min-h-screen flex flex-col antialiased`} suppressHydrationWarning>
         {children}
       </body>
     </html>

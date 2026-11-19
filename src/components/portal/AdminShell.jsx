@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   PieChart, Home, BookOpen, ClipboardList, ClipboardCheck, Users,
   CreditCard, ChevronDown, ChevronUp, Search, Bell, Presentation,
-  LogOut, Menu, X, Sun, Moon, FileText,
+  LogOut, Menu, X, Sun, Moon, FileText, Briefcase,
 } from "lucide-react";
 import RequireRole from "./RequireRole";
 import { useSession } from "@/context/SessionContext";
@@ -37,6 +37,7 @@ const NAV = [
   },
   { href: "/admin/assessments", label: "Assessment", icon: ClipboardCheck },
   { href: "/admin/manage-students", label: "Student", icon: Users },
+  { href: "/admin/hiring", label: "Hiring", icon: Briefcase },
   { href: "/admin/resumes", label: "Resume", icon: FileText },
   { href: "/admin/transactions", label: "All Transactions", icon: CreditCard },
 ];

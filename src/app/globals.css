@@ -151,6 +151,17 @@ p, .desc, .description, .subtitle, [class*="desc"], [class*="description"], [cla
 .admin-shell *::-webkit-scrollbar-thumb { background: rgba(31,41,55,0.2); border-radius: 9999px; border: 2px solid transparent; background-clip: padding-box; }
 .admin-shell *::-webkit-scrollbar-thumb:hover { background: rgba(31,41,55,0.35); background-clip: padding-box; }
 
+/* Admin & student portal headings use the "Outfit" typeface (body copy stays
+   Inter). Scoped to each portal shell and to heading elements only. The global
+   `h1..h6` rule above forces Bebas + uppercase with !important, so these must
+   use !important too and reset the transform/spacing for a clean Outfit look. */
+.admin-shell :is(h1, h2, h3, h4, h5, h6),
+.pf-page :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.02em !important;
+}
+
 /* ===========================================================================
    Admin dark mode — the admin pages use hard-coded light Tailwind utilities.
    Rather than rewriting every page, we remap the common ones to dark values,

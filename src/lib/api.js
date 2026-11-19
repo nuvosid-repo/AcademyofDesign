@@ -49,12 +49,21 @@ function autoToast(path, options, reqPromise) {
 
 const AUTH_EVENT = "nuvosid-auth-changed";
 // Same name is used for the localStorage key and the cookie (different stores).
-const TOKEN_KEYS = { admin: "nuvosid_token_admin", student: "nuvosid_token_student" };
+const TOKEN_KEYS = {
+  admin: "nuvosid_token_admin",
+  student: "nuvosid_token_student",
+  partner: "nuvosid_token_partner",
+};
 
-// Which session applies to the current area.
+// Which session applies to the current area. The three portals keep SEPARATE
+// tokens so an admin, a student and a hiring partner can all be signed in at the
+// same time in one browser without clobbering each other.
 function currentScope() {
   if (typeof window === "undefined") return "student";
-  return window.location.pathname.startsWith("/admin") ? "admin" : "student";
+  const p = window.location.pathname;
+  if (p.startsWith("/admin")) return "admin";
+  if (p.startsWith("/partner")) return "partner";
+  return "student";
 }
 
 export function getToken(scope = currentScope()) {

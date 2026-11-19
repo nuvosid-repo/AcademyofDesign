@@ -8,6 +8,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { uploadBlob } from "@/lib/uploadClient";
 import Proctor from "@/components/exam/Proctor";
+import ScreenGuard from "@/components/portal/ScreenGuard";
 
 const EXAM_MINUTES = 30; // TODO: make configurable per assessment later.
 const MAX_TAB_WARNINGS = 3; // after this many tab switches the exam auto-submits
@@ -418,6 +419,7 @@ export default function ExamPage() {
   const lowTime = timeLeft <= 120;
   return (
     <div className="pf-page min-h-screen w-full flex flex-col select-none">
+      <ScreenGuard note="Exam in progress — recording & screenshots are disabled" />
       {/* Top bar */}
       <div className="sticky top-0 z-20 border-b pf-border" style={{ background: "var(--bg-elev, #fff)" }}>
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">

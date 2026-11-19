@@ -1,5 +1,5 @@
 "use client";
-import { LayoutDashboard, BookOpen, ClipboardCheck, FileText, User, MessagesSquare } from "lucide-react";
+import { LayoutDashboard, BookOpen, ClipboardCheck, FileText, User, MessagesSquare, Briefcase } from "lucide-react";
 import RequireRole from "./RequireRole";
 import PortalShell from "./PortalShell";
 
@@ -9,6 +9,7 @@ const NAV = [
   { href: "/student/assessments", label: "Assessments", icon: ClipboardCheck },
   { href: "/student/resume", label: "Build Your Resume", icon: FileText },
   { href: "/student/community", label: "Community", icon: MessagesSquare },
+  { href: "/student/hiring", label: "Hiring", icon: Briefcase },
   { href: "/student/profile", label: "Profile", icon: User },
 ];
 

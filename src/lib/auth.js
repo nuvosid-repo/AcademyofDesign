@@ -37,6 +37,7 @@ export async function getAuthUser(request) {
   if (!token) {
     token =
       request.cookies?.get?.("nuvosid_token_admin")?.value ||
+      request.cookies?.get?.("nuvosid_token_partner")?.value ||
       request.cookies?.get?.("nuvosid_token_student")?.value ||
       request.cookies?.get?.("nuvosid_token")?.value ||
       null;

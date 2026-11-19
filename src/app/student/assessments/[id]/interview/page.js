@@ -5,6 +5,7 @@ import {
   Video, Mic, ArrowLeft, Loader2, CheckCircle2, Ban, Radio, Volume2, Bot, Play, PhoneOff,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import ScreenGuard from "@/components/portal/ScreenGuard";
 
 const hasSTT = () => typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
@@ -432,6 +433,7 @@ export default function AIInterviewPage() {
   const listening = status === "listening";
   return (
     <div className="pf-page min-h-screen flex flex-col">
+      <ScreenGuard note="Interview in progress — recording & screenshots are disabled" blurOnHide={false} />
       {/* Top bar */}
       <div className="flex items-center justify-between gap-3 px-5 py-3 border-b pf-border">
         <span className="font-bold flex items-center gap-2 text-sm"><Bot size={17} className="text-[#db254f]" /> AI Live Interview</span>
