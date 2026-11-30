@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Briefcase, MapPin, Clock, Building2, Wallet, Lock, GraduationCap, CheckCircle2,
-  X, Send, Award, ArrowRight, Search,
+  X, Send, Award, ArrowRight, Search, FileText, FileCheck2, ExternalLink,
 } from "lucide-react";
 import StudentShell from "@/components/portal/StudentShell";
 import { apiFetch } from "@/lib/api";
@@ -25,7 +25,7 @@ export default function StudentHiringPage() {
   const load = () => apiFetch("/api/student/hiring", { cache: "no-store" }).then((r) => r.json()).then((d) => setData(d)).catch(() => setData({ eligible: false, completedCourses: [], jobs: [], myApplications: [] })).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
 
-  const jobs = data?.jobs || [];
+  const jobs = useMemo(() => data?.jobs || [], [data]);
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return jobs;
@@ -157,10 +157,23 @@ function ApplyModal({ job, onClose, onApplied }) {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [resume, setResume] = useState(undefined); // undefined = loading, null = none
   const applied = job.applied;
+
+  // Load the student's resume so we can require/attach it before applying.
+  useEffect(() => {
+    apiFetch("/api/student/resume", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setResume(d.resume || null))
+      .catch(() => setResume(null));
+  }, []);
+
+  const resumeReady = !!(resume && resume.completed);
+  const resumeLink = resume?.publicSlug ? `/resume/${resume.publicSlug}` : "/student/resume";
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!resumeReady) { setError("Build your resume before applying."); return; }
     setSubmitting(true); setError("");
     try {
       const res = await apiFetch("/api/student/hiring/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: job.id, phone, coverNote: note }) });
@@ -206,9 +219,32 @@ function ApplyModal({ job, onClose, onApplied }) {
             <div className="rounded-xl px-4 py-3 text-sm inline-flex items-center gap-2" style={{ background: "rgba(16,185,129,0.12)", color: "#34d399" }}>
               <CheckCircle2 size={16} /> You’ve already applied to this role. The recruiter will reach out to you.
             </div>
+          ) : resume === undefined ? (
+            <p className="pf-muted text-sm">Checking your resume…</p>
+          ) : !resumeReady ? (
+            /* No (complete) resume yet — must build it before applying */
+            <div className="rounded-xl p-5 text-center" style={{ background: "rgba(var(--fg-rgb),0.04)", border: "1px dashed rgba(var(--fg-rgb),0.15)" }}>
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style={{ background: "rgba(219,37,79,0.1)" }}>
+                <FileText size={22} className="text-[#db254f]" />
+              </div>
+              <p className="font-semibold">Build your resume to apply</p>
+              <p className="pf-muted text-sm mt-1 mb-4">Recruiters need your resume with every application. Create it once — it’ll be attached automatically to all your applications.</p>
+              <Link href="/student/resume" className="inline-flex items-center gap-2 rounded-full bg-[#db254f] hover:bg-[#b91d40] text-white text-sm font-semibold px-5 py-2.5 transition">
+                <FileText size={16} /> {resume ? "Finish your resume" : "Build your resume"} <ArrowRight size={14} />
+              </Link>
+            </div>
           ) : (
             <form onSubmit={submit} className="space-y-3">
               {error && <div className="text-sm rounded-lg px-3 py-2" style={{ background: "rgba(244,63,94,0.12)", color: "#fb7185" }}>{error}</div>}
+              {/* Resume auto-attached */}
+              <div className="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5" style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)" }}>
+                <span className="inline-flex items-center gap-2 text-sm font-medium" style={{ color: "#34d399" }}>
+                  <FileCheck2 size={16} /> Your resume will be attached
+                </span>
+                <a href={resumeLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold pf-muted hover:text-[#db254f] transition">
+                  Preview <ExternalLink size={12} />
+                </a>
+              </div>
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wide pf-muted mb-1.5">Phone <span className="normal-case font-normal">(for the recruiter)</span></label>
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Your contact number" className="w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition" style={{ background: "rgba(var(--fg-rgb),0.05)", border: "1px solid rgba(var(--fg-rgb),0.12)" }} />

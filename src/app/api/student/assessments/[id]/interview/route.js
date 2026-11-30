@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { resolveUseMock, mockAssessments, mockEnrollments, mockAssessmentResults } from "@/lib/db";
+import { resolveUseMock, mockAssessments, mockEnrollments, mockAssessmentResults, mockCourses } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import { serializeAssessment, pickSet, studentHasAccess } from "@/lib/assessmentFields";
 import { isAIConfigured, gradeWrittenAnswers } from "@/lib/ai";
 import Assessment from "@/models/Assessment";
 import Enrollment from "@/models/Enrollment";
+import Course from "@/models/Course";
 import AssessmentResult from "@/models/AssessmentResult";
 
 export const runtime = "nodejs";
@@ -30,7 +31,8 @@ export async function POST(request, { params }) {
   if (!s.interviewEnabled) return NextResponse.json({ error: "This assessment has no interview" }, { status: 400 });
 
   const enrollments = useMock ? mockEnrollments().filter((e) => e.studentId === auth.id) : await Enrollment.find({ studentId: auth.id }).lean();
-  if (!studentHasAccess(s, auth.id, enrollments)) return NextResponse.json({ error: "Not enrolled" }, { status: 403 });
+  const courses = useMock ? mockCourses() : await Course.find({ title: s.course || "" }).lean();
+  if (!studentHasAccess(s, auth.id, enrollments, courses)) return NextResponse.json({ error: "This assessment is locked. Complete the course to unlock it." }, { status: 403 });
 
   const existing = useMock
     ? mockAssessmentResults().find((r) => r.studentId === auth.id && r.assessmentId === id)

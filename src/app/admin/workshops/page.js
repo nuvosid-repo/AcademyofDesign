@@ -17,6 +17,8 @@ const EMPTY = {
   keynotes: [""],
 };
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
 export default function WorkshopsPage() {
   const confirmDialog = useConfirm();
   const [items, setItems] = useState([]);
@@ -97,7 +99,6 @@ export default function WorkshopsPage() {
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
-  const Req = () => <span className="text-rose-500"> *</span>;
 
   return (
     <AdminShell title="Workshops" subtitle="Create and manage workshops shown on the website.">

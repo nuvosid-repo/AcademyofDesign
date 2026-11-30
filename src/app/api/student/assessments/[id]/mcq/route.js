@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { resolveUseMock, mockAssessments, mockEnrollments, mockAssessmentResults } from "@/lib/db";
+import { resolveUseMock, mockAssessments, mockEnrollments, mockAssessmentResults, mockCourses } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import { isMcqCorrect, studentHasAccess } from "@/lib/assessmentFields";
 import Assessment from "@/models/Assessment";
 import Enrollment from "@/models/Enrollment";
+import Course from "@/models/Course";
 import AssessmentResult from "@/models/AssessmentResult";
 
 export const runtime = "nodejs";
@@ -28,7 +29,8 @@ export async function POST(request, { params }) {
   }
 
   const enrollments = useMock ? mockEnrollments().filter((e) => e.studentId === auth.id) : await Enrollment.find({ studentId: auth.id }).lean();
-  if (!studentHasAccess(a, auth.id, enrollments)) return NextResponse.json({ error: "Not enrolled" }, { status: 403 });
+  const courses = useMock ? mockCourses() : await Course.find({ title: a.course || "" }).lean();
+  if (!studentHasAccess(a, auth.id, enrollments, courses)) return NextResponse.json({ error: "This assessment is locked. Complete the course to unlock it." }, { status: 403 });
 
   // One attempt
   const existing = useMock

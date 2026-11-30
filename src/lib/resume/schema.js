@@ -189,4 +189,13 @@ export function legacyToData(doc = {}, disciplineId = "custom") {
   });
 }
 
+// A resume is "complete" enough to count (e.g. to apply for jobs) once the
+// essentials are present. Shared by the resume API, the hiring apply gate and
+// the apply modal so all three agree on what "resume ready" means.
+export function isResumeComplete(data) {
+  const d = data || {};
+  const b = d.basics || {};
+  return !!(b.name && b.email && b.summary && (d.projects || []).length >= 1 && (d.education || []).length >= 1);
+}
+
 export { genId };

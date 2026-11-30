@@ -13,6 +13,8 @@ const EMPTY = {
   details: [],
 };
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
 export default function InstructorsPage() {
   const confirmDialog = useConfirm();
   const fileRef = useRef(null);
@@ -112,7 +114,6 @@ export default function InstructorsPage() {
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
-  const Req = () => <span className="text-rose-500"> *</span>;
 
   // Reusable string-list block
   const StringList = ({ title, keyName, placeholder }) => (

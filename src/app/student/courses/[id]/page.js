@@ -121,7 +121,7 @@ function VideoEmbed({ url, title, onComplete, controlsRef, onPlayState }) {
 }
 
 /* Interactive MCQ quiz — modern exam-style, one question at a time. */
-function QuizPlayer({ courseId, quiz }) {
+function QuizPlayer({ courseId, quiz, onDone }) {
   const [answers, setAnswers] = useState({});
   const [cur, setCur] = useState(0);
   const [started, setStarted] = useState(false);
@@ -144,7 +144,11 @@ function QuizPlayer({ courseId, quiz }) {
         body: JSON.stringify({ quizIndex: quiz.index, answers: ans }),
       });
       const d = await res.json();
-      if (res.ok) setResult(d); else setError(d.error || "Failed to submit");
+      if (res.ok) {
+        const final = { score: d.score, total: d.total, percentage: d.percentage, passed: d.passed };
+        setResult(final);
+        onDone?.(quiz.index, final); // persist in the parent so re-open shows the score, not Start again
+      } else setError(d.error || "Failed to submit");
     } finally { setSubmitting(false); cam.stop(); }
   };
 
@@ -315,7 +319,7 @@ function useProctorCamera() {
 
 /* Written exam inside the course — camera on (proctoring), typed answers,
    AI-graded on submit. One attempt. */
-function WrittenPlayer({ courseId, item }) {
+function WrittenPlayer({ courseId, item, onDone }) {
   const [phase, setPhase] = useState(item.lastResult ? "done" : "ready"); // ready|live|submitting|done
   const [answers, setAnswers] = useState(() => (item.questions || []).map(() => ""));
   const [result, setResult] = useState(item.lastResult || null);
@@ -336,7 +340,7 @@ function WrittenPlayer({ courseId, item }) {
         body: JSON.stringify({ itemIndex: item.index, answers }),
       });
       const d = await res.json();
-      if (res.ok) setResult(d);
+      if (res.ok) { setResult(d); onDone?.(item.index, d); }
     } finally { cam.stop(); setPhase("done"); }
   };
 
@@ -393,7 +397,7 @@ const CI_REPEAT_RE = /\b(repeat (the |this |that )?question|repeat (that|it|this
 
 /* AI Interview inside the course — camera + voice, AI asks each question aloud,
    AI-graded on finish. Camera-only proctoring (no recording for now). */
-function InterviewPlayer({ courseId, item }) {
+function InterviewPlayer({ courseId, item, onDone }) {
   const [phase, setPhase] = useState(item.lastResult ? "done" : "ready"); // ready|live|processing|done
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState("speaking"); // speaking|prep|listening
@@ -486,7 +490,7 @@ function InterviewPlayer({ courseId, item }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ itemIndex: item.index, answers: answersRef.current }),
       });
-      const d = await res.json(); if (res.ok) setResult(d);
+      const d = await res.json(); if (res.ok) { setResult(d); onDone?.(item.index, d); }
     } catch { /* noop */ }
     setPhase("done");
   };
@@ -578,6 +582,14 @@ export default function CourseLearningPage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // After an exam item (quiz / written / interview) is attempted, persist its
+  // result into the loaded curriculum so re-opening the item shows the score —
+  // not the Start screen again (attempts are one-time; score is final).
+  const applyItemResult = (index, result) => {
+    if (!result) return;
+    setData((d) => d ? { ...d, curriculum: (d.curriculum || []).map((it) => it.index === index ? { ...it, lastResult: result } : it) } : d);
+  };
 
   const playVideo = (item, vi) => {
     const v = item.videos[vi];
@@ -885,19 +897,19 @@ export default function CourseLearningPage() {
                     {isQuiz ? (
                       <div className="p-4 sm:p-5">
                         {item.questionCount > 0
-                          ? <QuizPlayer courseId={course.id} quiz={item} />
+                          ? <QuizPlayer courseId={course.id} quiz={item} onDone={applyItemResult} />
                           : <p className="pf-muted text-sm">This quiz has no questions yet.</p>}
                       </div>
                     ) : isWritten ? (
                       <div className="p-4 sm:p-5">
                         {item.questionCount > 0
-                          ? <WrittenPlayer courseId={course.id} item={item} />
+                          ? <WrittenPlayer courseId={course.id} item={item} onDone={applyItemResult} />
                           : <p className="pf-muted text-sm">This written exam has no questions yet.</p>}
                       </div>
                     ) : isInterview ? (
                       <div className="p-4 sm:p-5">
                         {item.questionCount > 0
-                          ? <InterviewPlayer courseId={course.id} item={item} />
+                          ? <InterviewPlayer courseId={course.id} item={item} onDone={applyItemResult} />
                           : <p className="pf-muted text-sm">This interview has no questions yet.</p>}
                       </div>
                     ) : (item.videos || []).length === 0 && (item.materials || []).length === 0 ? (

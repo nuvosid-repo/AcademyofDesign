@@ -17,6 +17,8 @@ function fmtDate(d) {
   } catch { return "—"; }
 }
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
 export default function VideosPage() {
   const confirmDialog = useConfirm();
 
@@ -97,7 +99,6 @@ export default function VideosPage() {
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
-  const Req = () => <span className="text-rose-500"> *</span>;
 
   return (
     <AdminShell title="Videos" subtitle="Add course videos (multiple per course).">

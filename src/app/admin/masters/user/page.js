@@ -8,6 +8,8 @@ import { apiFetch } from "@/lib/api";
 
 const EMPTY = { name: "", email: "", contactNo: "", role: "", username: "", password: "" };
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
 export default function UserPage() {
   const confirmDialog = useConfirm();
   const [users, setUsers] = useState([]);
@@ -118,7 +120,6 @@ export default function UserPage() {
   const shown = filtered.slice(0, pageSize);
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
-  const Req = () => <span className="text-rose-500"> *</span>;
 
   return (
     <AdminShell title="User" subtitle="Manage panel users and their roles.">

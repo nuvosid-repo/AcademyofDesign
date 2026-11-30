@@ -81,7 +81,11 @@ export default function StudentAssessmentsPage() {
               <div key={a.id} className="pf-card p-6">
                 {/* Header */}
                 <div>
-                  {examEnabled && (
+                  {a.locked ? (
+                    <div className="float-right ml-4 mb-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 px-3 py-1.5 rounded-full" style={{ background: "rgba(var(--fg-rgb),0.08)" }}><Lock size={13} /> Locked</span>
+                    </div>
+                  ) : examEnabled && (
                     <div className="float-right ml-4 mb-1">
                       {a.autoSubmittedForTabSwitch
                         ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-500 px-3 py-1.5 rounded-full" style={{ background: "rgba(244,63,94,0.15)" }}><ShieldAlert size={13} /> Cancelled</span>
@@ -141,7 +145,9 @@ export default function StudentAssessmentsPage() {
 
                   {/* Right: primary action */}
                   <div className="flex items-center gap-2">
-                    {a.autoSubmittedForTabSwitch ? (
+                    {a.locked ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 px-3 py-2 rounded-full" style={{ background: "rgba(var(--fg-rgb),0.06)" }}><Lock size={13} /> {a.lockReason || "Complete the course to unlock"}</span>
+                    ) : a.autoSubmittedForTabSwitch ? (
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-500 px-3 py-2 rounded-full" style={{ background: "rgba(244,63,94,0.12)" }}><ShieldAlert size={13} /> Exam cancelled — contact admin</span>
                     ) : (
                     <>

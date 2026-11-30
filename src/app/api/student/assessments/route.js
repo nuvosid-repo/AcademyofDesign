@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { resolveUseMock, mockEnrollments, mockAssessments, mockAssessmentResults } from "@/lib/db";
+import { resolveUseMock, mockEnrollments, mockAssessments, mockAssessmentResults, mockCourses } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 import { serializeAssessment, pickSet, combinedResult } from "@/lib/assessmentFields";
 import { isEnrollmentActive } from "@/lib/enrollment";
+import { isCourseCompleted } from "@/lib/courseProgress";
 import Enrollment from "@/models/Enrollment";
 import Assessment from "@/models/Assessment";
 import AssessmentResult from "@/models/AssessmentResult";
+import Course from "@/models/Course";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,25 +19,47 @@ export async function GET(request) {
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const useMock = await resolveUseMock();
-  const [enrollments, all, results] = useMock
-    ? [mockEnrollments().filter((e) => e.studentId === auth.id), mockAssessments(), mockAssessmentResults().filter((r) => r.studentId === auth.id)]
+  const [enrollments, all, results, courses] = useMock
+    ? [mockEnrollments().filter((e) => e.studentId === auth.id), mockAssessments(), mockAssessmentResults().filter((r) => r.studentId === auth.id), mockCourses()]
     : await Promise.all([
         Enrollment.find({ studentId: auth.id }).lean(),
         Assessment.find().lean(),
         AssessmentResult.find({ studentId: auth.id }).lean(),
+        Course.find().lean(),
       ]);
 
-  const titles = new Set(enrollments.filter((e) => isEnrollmentActive(e)).map((e) => e.courseTitle).filter(Boolean));
+  const activeEnr = enrollments.filter((e) => isEnrollmentActive(e));
+  const titles = new Set(activeEnr.map((e) => e.courseTitle).filter(Boolean));
+  const courseByTitle = {};
+  for (const c of courses) courseByTitle[c.title] = c;
+  // Courses this student has actually COMPLETED (watched every video).
+  const completedTitles = new Set(
+    activeEnr.filter((e) => isCourseCompleted(e, courseByTitle[e.courseTitle])).map((e) => e.courseTitle).filter(Boolean)
+  );
+
   const resultByAid = {};
   for (const r of results) resultByAid[r.assessmentId] = r;
 
-  // A student sees an assessment when it's Active AND either:
-  //   • B2B — they are in the assessment's assignedStudentIds, or
-  //   • B2C — they are enrolled (active) in the assessment's course.
+  const isAssigned = (a) => (a.assignedStudentIds || []).map(String).includes(auth.id);
+
+  // A student sees an assessment when it's Active AND either (additive):
+  //   • they are individually assigned (in assignedStudentIds), or
+  //   • it's a Whole-Course (B2C) assessment and they are enrolled (active) in it.
   const visibleTo = (a) => {
     if ((a.status || "Active") === "Inactive") return false;
-    if (a.audience === "B2B") return (a.assignedStudentIds || []).map(String).includes(auth.id);
+    if (isAssigned(a)) return true;
+    if (a.audience === "B2B") return false;
     return !!(a.course && titles.has(a.course));
+  };
+
+  // A course-based (B2C) assessment stays LOCKED until the student completes the
+  // course. Individually-assigned assessments are never locked.
+  const lockInfo = (a) => {
+    if (isAssigned(a)) return { locked: false, lockReason: "" };
+    if (a.audience !== "B2B" && a.course && !completedTitles.has(a.course)) {
+      return { locked: true, lockReason: "Complete the course to unlock this assessment." };
+    }
+    return { locked: false, lockReason: "" };
   };
 
   const assessments = all
@@ -51,11 +75,14 @@ export async function GET(request) {
       // once every section is scored. Retry (Set B) unlocks on a combined fail.
       const combined = combinedResult(s, r);
       const canRetry = !!(s.setBEnabled && combined.ready && !combined.passed && attempt < 2);
+      const lock = lockInfo(a);
       return {
         id: s.id,
         title: s.title,
         course: s.course,
         description: s.description,
+        // Locked until the course is completed (course-based assessments only)
+        locked: lock.locked, lockReason: lock.lockReason,
         // Attempt / retry state
         attempt, examSet, setBEnabled: s.setBEnabled, canRetry,
         combinedReady: combined.ready, combinedPercentage: combined.percentage, combinedPassed: combined.passed,

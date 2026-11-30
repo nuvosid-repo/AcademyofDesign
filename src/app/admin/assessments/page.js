@@ -22,6 +22,27 @@ const EMPTY = {
   setBEnabled: false, questionsB: [blankMCQ()], writtenQuestionsB: [blankMarked()], interviewQuestionsB: [blankMarked()],
 };
 
+const Toggle = ({ on, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={on}
+    style={{
+      width: 46, height: 26, borderRadius: 9999, padding: 0, border: "none",
+      background: on ? "#db254f" : "#d1d5db", position: "relative", cursor: "pointer",
+      transition: "background 0.2s", flexShrink: 0,
+    }}
+  >
+    <span
+      style={{
+        position: "absolute", top: 3, left: on ? 23 : 3, width: 20, height: 20,
+        borderRadius: 9999, background: "#fff", transition: "left 0.2s ease",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
+      }}
+    />
+  </button>
+);
+
 export default function AssessmentsPage() {
   const confirmDialog = useConfirm();
   const [items, setItems] = useState([]);
@@ -184,26 +205,6 @@ export default function AssessmentsPage() {
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
 
-  const Toggle = ({ on, onClick }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      style={{
-        width: 46, height: 26, borderRadius: 9999, padding: 0, border: "none",
-        background: on ? "#db254f" : "#d1d5db", position: "relative", cursor: "pointer",
-        transition: "background 0.2s", flexShrink: 0,
-      }}
-    >
-      <span
-        style={{
-          position: "absolute", top: 3, left: on ? 23 : 3, width: 20, height: 20,
-          borderRadius: 9999, background: "#fff", transition: "left 0.2s ease",
-          boxShadow: "0 1px 3px rgba(0,0,0,0.25)",
-        }}
-      />
-    </button>
-  );
 
   const sectionCount = (a) => [a.mcqEnabled && "MCQ", a.writtenEnabled && "Written", a.interviewEnabled && "Interview"].filter(Boolean);
 

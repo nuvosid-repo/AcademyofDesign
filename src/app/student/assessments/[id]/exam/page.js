@@ -59,6 +59,7 @@ export default function ExamPage() {
       .then((d) => {
         const a = (d.assessments || []).find((x) => x.id === id);
         if (!a) { setErr("Assessment not found."); setPhase("error"); return; }
+        if (a.locked) { setErr(a.lockReason || "Complete the course to unlock this assessment."); setPhase("error"); return; }
         if (!a.mcqEnabled && !a.writtenEnabled) { setErr("This assessment has no written or MCQ exam."); setPhase("error"); return; }
         setAssessment(a);
         const examDone = (!a.mcqEnabled || a.mcqDone) && (!a.writtenEnabled || a.writtenSubmitted);

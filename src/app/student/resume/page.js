@@ -183,7 +183,6 @@ export default function ResumeBuilderPage() {
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* ignore */ }
     const t = setTimeout(() => save(data, true), 1500);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
   const save = async (payload, auto) => {

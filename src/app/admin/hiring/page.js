@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Building2, Users, Briefcase, Plus, Trash2, KeyRound, Power, X, Mail, Phone,
-  GraduationCap, Search, Pencil,
+  GraduationCap, Search, Pencil, FileText,
 } from "lucide-react";
 import AdminShell from "@/components/portal/AdminShell";
 import { useConfirm } from "@/components/portal/ConfirmDialog";
@@ -13,12 +13,14 @@ const JOB_TYPES = ["Full-time", "Part-time", "Internship", "Contract"];
 const WORK_MODES = ["On-site", "Remote", "Hybrid"];
 const EMPTY_JOB = { partnerId: "", title: "", type: "Full-time", workMode: "On-site", location: "", experience: "", salary: "", openings: 1, skills: "", description: "" };
 const fmtDate = (d) => { try { return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); } catch { return "—"; } };
+// Translucent colors so the status pill reads on BOTH the light and dark admin
+// theme (the light bg-*-50 pastels don't adapt in dark mode).
 const statusChip = (s) => ({
-  Applied: "bg-blue-50 text-blue-600 border-blue-200",
-  Shortlisted: "bg-amber-50 text-amber-600 border-amber-200",
-  Contacted: "bg-emerald-50 text-emerald-600 border-emerald-200",
-  Rejected: "bg-rose-50 text-rose-600 border-rose-200",
-}[s] || "bg-gray-50 text-gray-500 border-gray-200");
+  Applied: "bg-blue-500/15 text-blue-600 border-blue-500/30",
+  Shortlisted: "bg-amber-500/15 text-amber-600 border-amber-500/30",
+  Contacted: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30",
+  Rejected: "bg-rose-500/15 text-rose-600 border-rose-500/30",
+}[s] || "bg-gray-500/15 text-gray-500 border-gray-500/30");
 
 const EMPTY_PARTNER = { companyName: "", contactName: "", email: "", password: "", phone: "", website: "" };
 
@@ -429,6 +431,7 @@ function ApplicationsList({ apps, partners, appFilter, setAppFilter, onStatus, o
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-gray-600">
                       {a.studentEmail && <a href={`mailto:${a.studentEmail}`} className="inline-flex items-center gap-1 hover:text-[#db254f]"><Mail size={12} /> {a.studentEmail}</a>}
                       {a.studentPhone && <a href={`tel:${a.studentPhone}`} className="inline-flex items-center gap-1 hover:text-[#db254f]"><Phone size={12} /> {a.studentPhone}</a>}
+                      {a.resumeUrl && <a href={a.resumeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#db254f] hover:underline"><FileText size={12} /> View resume</a>}
                     </div>
                   </div>
                 </div>

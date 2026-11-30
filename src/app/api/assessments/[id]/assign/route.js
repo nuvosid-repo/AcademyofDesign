@@ -28,9 +28,11 @@ export async function POST(request, { params }) {
     ? current.filter((sid) => !ids.includes(sid))
     : [...new Set([...current, ...ids])];
 
-  // Assigning students makes it an Individual (B2B) assessment.
+  // Assign only adds/removes students on assignedStudentIds. We do NOT flip the
+  // audience: a Whole-Course (B2C) assessment stays course-visible AND also shows
+  // to these specifically-assigned students (visibility is additive, see
+  // studentHasAccess / the student assessments route).
   const set = { assignedStudentIds: next };
-  if (action !== "remove") set.audience = "B2B";
 
   if (useMock) {
     const rec = mockAssessments().find((x) => ((x._id && x._id.toString()) || x.id) === id);

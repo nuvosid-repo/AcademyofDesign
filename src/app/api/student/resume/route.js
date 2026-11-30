@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveUseMock, mockResumes, mockStudents } from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
-import { cleanResumeData, deriveFlatMirror, legacyToData, blankResumeData } from "@/lib/resume/schema";
+import { cleanResumeData, deriveFlatMirror, legacyToData, blankResumeData, isResumeComplete } from "@/lib/resume/schema";
 import { offloadMedia } from "@/lib/cloudinary";
 import Resume from "@/models/Resume";
 import Student from "@/models/Student";
@@ -20,6 +20,7 @@ function serialize(doc) {
     accentColor: data.accentColor,
     readinessScore: doc.readinessScore || 0,
     status: doc.status || "DRAFT",
+    completed: isResumeComplete(data),
     isPublic: !!doc.isPublic,
     publicSlug: doc.publicSlug || "",
     comments: (doc.comments || []).filter((c) => !c.resolved),
@@ -29,10 +30,7 @@ function serialize(doc) {
 }
 
 // A resume is "complete" enough to count once the essentials are present.
-function isComplete(data) {
-  const b = data.basics || {};
-  return !!(b.name && b.email && b.summary && (data.projects || []).length >= 1 && (data.education || []).length >= 1);
-}
+const isComplete = isResumeComplete;
 
 // GET /api/student/resume — the signed-in student's saved resume (or null).
 export async function GET(request) {

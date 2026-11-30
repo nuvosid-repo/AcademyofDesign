@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Briefcase, Users, CheckCircle2, DoorOpen, Plus, MapPin, Clock, Wallet,
-  Pencil, Trash2, X, Mail, Phone, GraduationCap, Building2, Layers,
+  Pencil, Trash2, X, Mail, Phone, GraduationCap, Building2, Layers, FileText,
 } from "lucide-react";
 import PartnerShell from "@/components/portal/PartnerShell";
 import { useConfirm } from "@/components/portal/ConfirmDialog";
@@ -236,6 +236,7 @@ function ApplicantsTab({ apps, jobs, jobFilter, setJobFilter, onStatus }) {
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-gray-600">
                       {a.studentEmail && <a href={`mailto:${a.studentEmail}`} className="inline-flex items-center gap-1 hover:text-[#db254f]"><Mail size={12} /> {a.studentEmail}</a>}
                       {a.studentPhone && <a href={`tel:${a.studentPhone}`} className="inline-flex items-center gap-1 hover:text-[#db254f]"><Phone size={12} /> {a.studentPhone}</a>}
+                      {a.resumeUrl && <a href={a.resumeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#db254f] hover:underline"><FileText size={12} /> View resume</a>}
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 // Shared assessment field mapping used by admin + student routes.
+import { isCourseCompleted } from "./courseProgress";
 
 const cleanMCQ = (arr) =>
   Array.isArray(arr)
@@ -100,10 +101,20 @@ export function pickSet(s, examSet) {
 }
 
 // Whether a student may take/submit an assessment:
-//   B2B → must be in assignedStudentIds; B2C → must be enrolled in its course.
-export function studentHasAccess(a, studentId, enrollments) {
-  if ((a?.audience || "B2C") === "B2B") return (a?.assignedStudentIds || []).map(String).includes(String(studentId));
-  return (enrollments || []).some((e) => e.courseTitle === (a?.course || ""));
+//   • individually assigned (in assignedStudentIds) → always, OR
+//   • B2C (Whole Course) → enrolled in its course AND has COMPLETED that course.
+// `courses` (array of course docs) is required to verify B2C completion — without
+// it, B2C access fails closed (deny) so a course assessment is never takeable
+// before completion. Assigned students never need it.
+export function studentHasAccess(a, studentId, enrollments, courses = null) {
+  const sid = String(studentId);
+  if ((a?.assignedStudentIds || []).map(String).includes(sid)) return true;
+  if ((a?.audience || "B2C") === "B2B") return false;
+  const title = a?.course || "";
+  const enr = (enrollments || []).find((e) => e.courseTitle === title);
+  if (!enr) return false;
+  const course = (courses || []).find((c) => c.title === title) || null;
+  return isCourseCompleted(enr, course);
 }
 
 export function buildAssessmentDoc(b) {

@@ -67,7 +67,7 @@ export function DatePicker({ value, onChange, placeholder = "Select date" }) {
 
   const today = new Date();
   const [view, setView] = useState(() => parsed ? { y: parsed.y, mo: parsed.mo } : { y: today.getFullYear(), mo: today.getMonth() });
-  useEffect(() => { if (parsed) setView({ y: parsed.y, mo: parsed.mo }); /* eslint-disable-next-line */ }, [value]);
+  useEffect(() => { if (parsed) setView({ y: parsed.y, mo: parsed.mo }); }, [value]);
 
   const label = parsed
     ? new Date(parsed.y, parsed.mo, parsed.d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
@@ -130,6 +130,17 @@ export function DatePicker({ value, onChange, placeholder = "Select date" }) {
 }
 
 /* ---------------- Time Picker ---------------- */
+const Col = ({ items, active, render, onPick }) => (
+  <div className="h-44 overflow-y-auto no-scrollbar flex flex-col gap-1 px-1">
+    {items.map((it) => (
+      <button key={it} type="button" onClick={() => onPick(it)}
+        className={`shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${active === it ? "bg-[#db254f] text-white font-semibold" : "text-gray-700 hover:bg-rose-50"}`}>
+        {render ? render(it) : it}
+      </button>
+    ))}
+  </div>
+);
+
 export function TimePicker({ value, onChange, placeholder = "Select time" }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef(null);
@@ -148,16 +159,6 @@ export function TimePicker({ value, onChange, placeholder = "Select time" }) {
   const curH = h12 ?? 12;
   const curM = min ?? 0;
 
-  const Col = ({ items, active, render, onPick }) => (
-    <div className="h-44 overflow-y-auto no-scrollbar flex flex-col gap-1 px-1">
-      {items.map((it) => (
-        <button key={it} type="button" onClick={() => onPick(it)}
-          className={`shrink-0 px-3 py-1.5 rounded-lg text-sm transition ${active === it ? "bg-[#db254f] text-white font-semibold" : "text-gray-700 hover:bg-rose-50"}`}>
-          {render ? render(it) : it}
-        </button>
-      ))}
-    </div>
-  );
 
   return (
     <div className="relative dtp" ref={anchorRef}>

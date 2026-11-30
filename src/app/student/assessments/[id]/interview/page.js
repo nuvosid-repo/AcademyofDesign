@@ -356,7 +356,7 @@ export default function AIInterviewPage() {
         <div className="mt-6 space-y-3 text-sm pf-muted">
           <div className="flex items-start gap-3"><span className="w-8 h-8 rounded-lg pf-chip flex items-center justify-center shrink-0"><Video size={16} className="text-[#db254f]" /></span><p className="pt-1">Your <b>camera & microphone</b> turn on — the session is recorded.</p></div>
           <div className="flex items-start gap-3"><span className="w-8 h-8 rounded-lg pf-chip flex items-center justify-center shrink-0"><Volume2 size={16} className="text-[#db254f]" /></span><p className="pt-1">The AI <b>asks each question aloud</b>, then a <b>5-second countdown</b> runs — after it, <b>speak your answer</b>. When you pause, the next question comes automatically.</p></div>
-          <div className="flex items-start gap-3"><span className="w-8 h-8 rounded-lg pf-chip flex items-center justify-center shrink-0"><Bot size={16} className="text-[#db254f]" /></span><p className="pt-1">Didn't catch it? Just say <b>“please repeat the question”</b> and the AI will read it again. No buttons — scored by AI.</p></div>
+          <div className="flex items-start gap-3"><span className="w-8 h-8 rounded-lg pf-chip flex items-center justify-center shrink-0"><Bot size={16} className="text-[#db254f]" /></span><p className="pt-1">Didn&apos;t catch it? Just say <b>“please repeat the question”</b> and the AI will read it again. No buttons — scored by AI.</p></div>
         </div>
         {!hasSTT() && <p className="text-xs text-amber-500 mt-4">Tip: works best in Google Chrome.</p>}
         {err && <p className="text-sm text-rose-500 mt-4">{err}</p>}

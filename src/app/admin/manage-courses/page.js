@@ -24,6 +24,8 @@ function fmtDate(d) {
   } catch { return { date: "—", time: "" }; }
 }
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
 export default function ManageCoursesPage() {
   const confirmDialog = useConfirm();
 
@@ -249,7 +251,6 @@ export default function ManageCoursesPage() {
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
-  const Req = () => <span className="text-rose-500"> *</span>;
   const fileBtn = "flex items-center rounded-xl border border-gray-200 overflow-hidden";
 
   return (

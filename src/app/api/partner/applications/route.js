@@ -26,6 +26,7 @@ export async function GET(request) {
         studentEmail: a.studentEmail || "",
         studentPhone: a.studentPhone || "",
         coverNote: a.coverNote || "",
+        resumeUrl: a.resumeUrl || "",
         completedCourses: a.completedCourses || [],
         status: a.status || "Applied",
         appliedAt: a.appliedAt,

@@ -19,6 +19,21 @@ const EMPTY = {
   identityProof: "", subscriptionType: "B2C", password: "", status: "Active",
 };
 
+const Req = () => <span className="text-rose-500"> *</span>;
+
+const FileField = ({ name, onChange, inputRef, accept, hint }) => (
+  <div>
+    <div className="flex items-center rounded-xl border border-gray-200 overflow-hidden">
+      <label className="shrink-0 inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-3 py-2.5 text-sm text-gray-700 cursor-pointer border-r border-gray-200">
+        <Upload size={15} /> Choose file
+        <input ref={inputRef} type="file" accept={accept} onChange={onChange} className="hidden" />
+      </label>
+      <span className="px-3 text-xs text-gray-400 truncate">{name || "No file chosen"}</span>
+    </div>
+    {hint && <p className="text-[11px] text-gray-400 mt-1">{hint}</p>}
+  </div>
+);
+
 export default function ManageStudentsPage() {
   const confirmDialog = useConfirm();
   const imgRef = useRef(null);
@@ -57,6 +72,9 @@ export default function ManageStudentsPage() {
   const [asgId, setAsgId] = useState("");
   const [asgBusy, setAsgBusy] = useState(false);
   const [asgMsg, setAsgMsg] = useState("");
+  // Assessments a given student can currently access (view modal + assign modal)
+  const [viewAsg, setViewAsg] = useState(null);      // null = loading, [] = none
+  const [asgCurrent, setAsgCurrent] = useState(null); // current access for the single student being assigned
 
   const toggleSel = (id) => setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const clearSel = () => setSelected(new Set());
@@ -77,7 +95,14 @@ export default function ManageStudentsPage() {
     } finally { setBulkBusy(false); }
   };
 
-  // Assign the selected students to an Individual (B2B) assessment.
+  // Load the assessments a student can currently access (course-based + assigned).
+  const loadStudentAssessments = (studentId) =>
+    apiFetch(`/api/manage-students/${studentId}/assessments`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => d.assessments || [])
+      .catch(() => []);
+
+  // Assign the selected students to an assessment (adds them to assignedStudentIds).
   const bulkAssignAssessment = async () => {
     if (!asgId) { setAsgMsg("Please select an assessment"); return; }
     setAsgBusy(true); setAsgMsg("");
@@ -89,9 +114,32 @@ export default function ManageStudentsPage() {
       const d = await res.json();
       if (res.ok) {
         setAsgMsg(`Assigned to ${selected.size} student${selected.size !== 1 ? "s" : ""}.`);
-        setTimeout(() => { setAsgOpen(false); clearSel(); }, 1300);
+        // Single-student assign → refresh the "current access" list in place.
+        if (selected.size === 1) { setAsgId(""); setAsgCurrent(await loadStudentAssessments([...selected][0])); }
+        else setTimeout(() => { setAsgOpen(false); clearSel(); }, 1300);
       } else setAsgMsg(d.error || "Failed to assign");
     } finally { setAsgBusy(false); }
+  };
+
+  // Remove an individually-assigned assessment from the single selected student.
+  const unassignAssessment = async (assessmentId) => {
+    const studentId = [...selected][0];
+    if (!studentId) return;
+    setAsgBusy(true); setAsgMsg("");
+    try {
+      const res = await apiFetch(`/api/assessments/${assessmentId}/assign`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentIds: [studentId], action: "remove" }),
+      });
+      if (res.ok) setAsgCurrent(await loadStudentAssessments(studentId));
+      else { const d = await res.json(); setAsgMsg(d.error || "Failed to remove"); }
+    } finally { setAsgBusy(false); }
+  };
+
+  // Open the assign-assessment modal for a single student, pre-loading their access.
+  const openAssignAssessment = async (studentId) => {
+    setSelected(new Set([studentId])); setAsgId(""); setAsgMsg(""); setAsgCurrent(null); setAsgOpen(true);
+    setAsgCurrent(await loadStudentAssessments(studentId));
   };
 
   const load = () =>
@@ -107,10 +155,11 @@ export default function ManageStudentsPage() {
       .then((r) => r.json())
       .then((d) => setCourses((d.courses || []).map((c) => ({ id: c.id, title: c.title }))))
       .catch(() => setCourses([]));
-    // Individual (B2B) assessments — these are the ones assignable to students.
+    // All assessments can be assigned to specific students (course-wide ones stay
+    // visible to their course too — assigning just adds these students on top).
     apiFetch("/api/assessments", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => setAssessments((d.assessments || []).filter((a) => a.audience === "B2B").map((a) => ({ id: a.id, title: a.title }))))
+      .then((d) => setAssessments((d.assessments || []).map((a) => ({ id: a.id, title: a.title, audience: a.audience, course: a.course }))))
       .catch(() => setAssessments([]));
   }, []);
 
@@ -199,7 +248,12 @@ export default function ManageStudentsPage() {
   const getFull = async (id) => {
     try { const r = await apiFetch(`/api/manage-students/${id}`, { cache: "no-store" }); const d = await r.json(); return r.ok ? d.student : null; } catch { return null; }
   };
-  const openView = async (s) => { setViewing(s); const full = await getFull(s.id); if (full) setViewing(full); };
+  const openView = async (s) => {
+    setViewing(s); setViewAsg(null);
+    const [full, asg] = await Promise.all([getFull(s.id), loadStudentAssessments(s.id)]);
+    if (full) setViewing(full);
+    setViewAsg(asg);
+  };
 
   const editItem = async (st) => {
     setEditingId(st.id);
@@ -232,19 +286,6 @@ export default function ManageStudentsPage() {
 
   const field = "w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:border-[#db254f] focus:bg-white transition";
   const label = "block text-sm text-gray-600 mb-1.5";
-  const Req = () => <span className="text-rose-500"> *</span>;
-  const FileField = ({ name, onChange, inputRef, accept, hint }) => (
-    <div>
-    <div className="flex items-center rounded-xl border border-gray-200 overflow-hidden">
-      <label className="shrink-0 inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-3 py-2.5 text-sm text-gray-700 cursor-pointer border-r border-gray-200">
-        <Upload size={15} /> Choose file
-        <input ref={inputRef} type="file" accept={accept} onChange={onChange} className="hidden" />
-      </label>
-      <span className="px-3 text-xs text-gray-400 truncate">{name || "No file chosen"}</span>
-    </div>
-    {hint && <p className="text-[11px] text-gray-400 mt-1">{hint}</p>}
-    </div>
-  );
 
   return (
     <AdminShell title="Students" subtitle="Add and manage students.">
@@ -429,7 +470,7 @@ export default function ManageStudentsPage() {
                       <div className="flex items-center gap-2">
                         <button onClick={() => openView(s)} title="View" className="w-8 h-8 rounded-full btn-pill bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center"><Eye size={14} /></button>
                         <button onClick={() => openAssign(s)} title="Assign course" className="w-8 h-8 rounded-full btn-pill bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center"><BookOpen size={14} /></button>
-                        <button onClick={() => { setSelected(new Set([s.id])); setAsgId(""); setAsgMsg(""); setAsgOpen(true); }} title="Assign assessment" className="w-8 h-8 rounded-full btn-pill bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center"><ClipboardCheck size={14} /></button>
+                        <button onClick={() => openAssignAssessment(s.id)} title="Assign assessment" className="w-8 h-8 rounded-full btn-pill bg-indigo-500 hover:bg-indigo-600 text-white flex items-center justify-center"><ClipboardCheck size={14} /></button>
                         <button onClick={() => editItem(s)} title="Edit" className="w-8 h-8 rounded-full btn-pill bg-[#db254f] hover:bg-[#b91d40] text-white flex items-center justify-center"><Pencil size={14} /></button>
                         <button onClick={() => deleteItem(s.id)} title="Delete" className="w-8 h-8 rounded-full btn-pill bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center"><Trash2 size={14} /></button>
                       </div>
@@ -492,6 +533,24 @@ export default function ManageStudentsPage() {
                     ))}
                   </div>
                 ) : <div className="text-sm text-gray-400">Not enrolled in any course yet.</div>}
+              </div>
+
+              <div>
+                <div className="text-xs uppercase tracking-wide text-gray-400 mb-2">Assessments {Array.isArray(viewAsg) && viewAsg.length > 0 ? `(${viewAsg.length})` : ""}</div>
+                {viewAsg === null ? (
+                  <div className="text-sm text-gray-400">Loading…</div>
+                ) : viewAsg.length === 0 ? (
+                  <div className="text-sm text-gray-400">No assessments available to this student yet.</div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {viewAsg.map((a) => (
+                      <span key={a.id} title={a.via === "assigned" ? "Individually assigned" : `Via course: ${a.course}`} className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                        <ClipboardCheck size={12} /> {a.title}
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${a.via === "assigned" ? "bg-indigo-100 text-indigo-700" : "bg-emerald-100 text-emerald-700"}`}>{a.via === "assigned" ? "Assigned" : "Course"}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {viewing.identityProof && (
@@ -599,21 +658,48 @@ export default function ManageStudentsPage() {
               <span className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center"><ClipboardCheck size={18} /></span>
               <div>
                 <h3 className="font-bold text-gray-900">Assign assessment to {selected.size} student{selected.size !== 1 ? "s" : ""}</h3>
-                <p className="text-xs text-gray-500">Only Individual assessments are listed.</p>
+                <p className="text-xs text-gray-500">Pick any assessment to assign it to the selected student{selected.size !== 1 ? "s" : ""}.</p>
               </div>
             </div>
             <div className="p-6">
-              <label className={label}>Individual assessment</label>
+              <label className={label}>Assessment</label>
               <select className={field} value={asgId} onChange={(e) => setAsgId(e.target.value)}>
                 <option value="">-- Select an assessment --</option>
-                {assessments.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
+                {assessments.map((a) => <option key={a.id} value={a.id}>{a.title}{a.audience === "B2B" ? " · Individual" : a.course ? ` · ${a.course}` : ""}</option>)}
               </select>
-              {assessments.length === 0 && <p className="text-xs text-amber-600 mt-2">No Individual assessments yet. Create one on the Assessments page (choose “Individual”).</p>}
+              {assessments.length === 0 && <p className="text-xs text-amber-600 mt-2">No assessments yet. Create one on the Assessments page.</p>}
               {asgMsg && <p className="text-sm mt-3 text-gray-600">{asgMsg}</p>}
               <div className="flex items-center gap-3 mt-5">
                 <button onClick={bulkAssignAssessment} disabled={asgBusy} className="inline-flex items-center gap-1.5 rounded-full btn-pill bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold px-5 py-2.5 disabled:opacity-60 transition"><Plus size={15} /> {asgBusy ? "Assigning…" : `Assign to ${selected.size}`}</button>
                 <button onClick={() => setAsgOpen(false)} disabled={asgBusy} className="text-sm text-gray-500 hover:text-gray-800">Cancel</button>
               </div>
+
+              {/* Current access — only when assigning to a single student */}
+              {selected.size === 1 && (
+                <div className="mt-6 pt-5 border-t border-gray-100">
+                  <div className="text-xs uppercase tracking-wide text-gray-400 mb-2">Already has access</div>
+                  {asgCurrent === null ? (
+                    <p className="text-sm text-gray-400">Loading…</p>
+                  ) : asgCurrent.length === 0 ? (
+                    <p className="text-sm text-gray-400">No assessments yet.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {asgCurrent.map((a) => (
+                        <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 px-3 py-2">
+                          <span className="text-sm text-gray-800 flex items-center gap-2 min-w-0">
+                            <ClipboardCheck size={14} className="text-indigo-500 shrink-0" />
+                            <span className="truncate">{a.title}</span>
+                            <span className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded ${a.via === "assigned" ? "bg-indigo-100 text-indigo-700" : "bg-emerald-100 text-emerald-700"}`}>{a.via === "assigned" ? "Assigned" : "Course"}</span>
+                          </span>
+                          {a.via === "assigned"
+                            ? <button onClick={() => unassignAssessment(a.id)} disabled={asgBusy} title="Remove assignment" className="shrink-0 w-7 h-7 rounded-full hover:bg-rose-50 text-gray-400 hover:text-rose-500 flex items-center justify-center disabled:opacity-50"><Trash2 size={14} /></button>
+                            : <span className="shrink-0 text-[11px] text-gray-400 pr-1">via course</span>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
