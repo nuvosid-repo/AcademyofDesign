@@ -200,7 +200,7 @@ export default function AdminHiringPage() {
           <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-rose-50/60 to-transparent">
-              <div className="flex items-center gap-2.5"><span className="w-9 h-9 rounded-xl bg-rose-100 text-[#db254f] flex items-center justify-center"><Building2 size={17} /></span><h3 className="font-bold text-gray-900">Add Hiring Partner</h3></div>
+              <div className="flex items-center gap-3 min-w-0"><span className="w-10 h-10 rounded-xl bg-rose-100 text-[#db254f] flex items-center justify-center shrink-0"><Building2 size={18} /></span><h3 className="font-bold text-gray-900 truncate" style={{ fontSize: "1.0625rem", lineHeight: 1.15, letterSpacing: "0.02em" }}>Add Hiring Partner</h3></div>
               <button onClick={() => setForm(null)} className="w-8 h-8 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 flex items-center justify-center transition"><X size={18} /></button>
             </div>
             <form onSubmit={submitPartner} className="p-5 space-y-4">
@@ -233,17 +233,20 @@ export default function AdminHiringPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setReset(null)}>
           <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <div className="flex items-center gap-2.5"><span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><KeyRound size={16} /></span><h3 className="font-bold text-gray-900 text-sm">Reset Password</h3></div>
-              <button onClick={() => setReset(null)} className="w-8 h-8 rounded-lg text-gray-400 hover:bg-gray-100 flex items-center justify-center transition"><X size={18} /></button>
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0"><KeyRound size={18} /></span>
+                <h3 className="font-bold text-gray-900 truncate" style={{ fontSize: "1.0625rem", lineHeight: 1.15, letterSpacing: "0.02em" }}>Reset Password</h3>
+              </div>
+              <button onClick={() => setReset(null)} className="w-8 h-8 rounded-lg text-gray-400 hover:bg-gray-100 flex items-center justify-center transition shrink-0"><X size={18} /></button>
             </div>
-            <form onSubmit={submitReset} className="p-5 space-y-3">
-              <p className="text-sm text-gray-500">New password for <b className="text-gray-800">{reset.companyName}</b>. They’ll be logged out of other sessions.</p>
+            <form onSubmit={submitReset} className="p-5 space-y-4">
+              <p className="text-sm text-gray-500 leading-relaxed">New password for <b className="text-gray-800">{reset.companyName}</b>. They’ll be logged out of other sessions.</p>
               {reset.error && <div className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">{reset.error}</div>}
-              <input type="text" value={reset.password} onChange={(e) => setReset((r) => ({ ...r, password: e.target.value, error: "" }))} placeholder="New password" className="w-full rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#db254f] px-3.5 py-2.5 text-sm outline-none transition" />
-              <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setReset(null)} className="rounded-full border border-gray-200 text-gray-600 px-4 py-2 text-sm font-semibold transition">Cancel</button>
-                <button type="submit" className="rounded-full bg-[#db254f] hover:bg-[#b91d40] text-white px-5 py-2 text-sm font-semibold transition">Update</button>
+              <input type="text" autoFocus value={reset.password} onChange={(e) => setReset((r) => ({ ...r, password: e.target.value, error: "" }))} placeholder="Enter a new password (min 6 characters)" className="w-full rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-[#db254f] px-3.5 py-2.5 text-sm outline-none transition" />
+              <div className="flex items-center gap-2.5 pt-0.5">
+                <button type="button" onClick={() => setReset(null)} className="flex-1 rounded-full border border-gray-200 text-gray-600 hover:bg-gray-50 py-2.5 text-sm font-semibold transition">Cancel</button>
+                <button type="submit" className="flex-1 rounded-full bg-[#db254f] hover:bg-[#b91d40] text-white py-2.5 text-sm font-semibold shadow-md shadow-rose-500/25 transition">Update</button>
               </div>
             </form>
           </div>
@@ -362,9 +365,9 @@ function JobFormModal({ form, setForm, partners, editing, saving, error, onClose
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gradient-to-r from-rose-50/60 to-transparent">
-          <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-rose-100 text-[#db254f] flex items-center justify-center"><Briefcase size={17} /></span>
-            <h3 className="font-bold text-gray-900">{editing ? "Edit Job" : "Post a Job"}</h3>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-rose-100 text-[#db254f] flex items-center justify-center shrink-0"><Briefcase size={18} /></span>
+            <h3 className="font-bold text-gray-900 truncate" style={{ fontSize: "1.0625rem", lineHeight: 1.15, letterSpacing: "0.02em" }}>{editing ? "Edit Job" : "Post a Job"}</h3>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 flex items-center justify-center transition"><X size={18} /></button>
         </div>
